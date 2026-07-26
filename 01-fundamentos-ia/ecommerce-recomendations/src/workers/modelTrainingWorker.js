@@ -61,6 +61,7 @@ function makeContext(catalog, users) {
         users,
         colorIndex,
         categoryIndex,
+        productAvgAgeNorm,
         minAge,
         maxAge,
         minPrice,
@@ -83,24 +84,22 @@ function encodeProduct(product, context) {
         ) * WEIGHTS.price
     ])
     const age = tf.tensor1d([
-        normalize(
-            context.productAvgAgeNorm[product.name] ?? 0.5,
-        ) * WEIGHTS.age
+        (context.productAvgAgeNorm[product.name] ?? 0.5) * WEIGHTS.age
     ])
 
     const category = oneHotWeighted(
-        context.categoriesIndex.get(product.category),
+        context.categoryIndex[product.category],
         context.numCategories,
         WEIGHTS.category
     )
 
     const color = oneHotWeighted(
-        context.colorIndex.get(product.color),
+        context.colorIndex[product.color],
         context.numColors,
         WEIGHTS.color
     )
 
-    debugger
+    return tf.concat1d([price, age, category, color])
 
 }
 
@@ -116,9 +115,11 @@ async function trainModel({ users }) {
         return {
             name: product.name,
             meta: { ...product },
-            vector: encodeProduct(product, context)
+            vector: encodeProduct(product, context).dataSync()
         }
     })
+
+    debugger
 
 
     postMessage({
